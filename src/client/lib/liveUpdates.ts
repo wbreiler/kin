@@ -1,3 +1,4 @@
+import { base } from "./base";
 import { queryClient } from "./queryClient";
 
 const RECONNECT_MS = 1000;
@@ -28,7 +29,7 @@ function disconnect(): void {
 
 function connect(): void {
   disconnect();
-  source = new EventSource("/api/events");
+  source = new EventSource(base + "/api/events");
   // Also catches up on anything missed while disconnected.
   source.onopen = refresh;
   source.addEventListener("change", refresh);

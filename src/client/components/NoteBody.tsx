@@ -2,6 +2,7 @@ import Markdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { openAttachment } from "../lib/attachmentViewer";
+import { base } from "../lib/base";
 import { GFM_OPTIONS } from "../lib/notePreview";
 
 // Notes quote outside sources, so raw HTML is shown as text, images are never
@@ -34,7 +35,7 @@ const components: Components = {
   a: ({ href, children }) =>
     href ? (
       <a
-        href={href}
+        href={href.startsWith("/") ? base + href : href}
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => {
@@ -43,8 +44,8 @@ const components: Components = {
           e.preventDefault();
           openAttachment({
             name: e.currentTarget.textContent || "Attachment",
-            url: href,
-            downloadUrl: href,
+            url: base + href,
+            downloadUrl: base + href,
           });
         }}
         className="text-leaf underline decoration-leaf/40 underline-offset-2 hover:text-leaf-dark hover:decoration-leaf-dark"

@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
+import { base } from "./lib/base";
 import { queryClient } from "./lib/queryClient";
 import { AtlasPage } from "./pages/AtlasPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -12,7 +13,7 @@ import { TreePage } from "./pages/TreePage";
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={base || "/"}>
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<TreePage />} />

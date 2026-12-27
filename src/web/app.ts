@@ -1,5 +1,8 @@
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono } from "hono";
 import { basicAuth } from "hono/basic-auth";
+import { bearerAuth } from "hono/bearer-auth";
+import { createMcpServer } from "../mcp";
 import { familyPage } from "./family";
 import { createApiRoutes } from "./routes/api";
 import { createAssetsRoutes } from "./routes/assets";
@@ -13,7 +16,11 @@ export function createApp(): Hono {
   return app;
 }
 
-export function protectedApp(owner: string | undefined, family?: string) {
+export function protectedApp(
+  owner: string | undefined,
+  family?: string,
+  token?: string,
+) {
   if (!owner?.trim() || owner === family)
     throw new Error(
       "Set KIN_OWNER_PASSWORD and use a different KIN_FAMILY_PASSWORD if family access is enabled.",
@@ -33,6 +40,26 @@ export function protectedApp(owner: string | undefined, family?: string) {
     await next();
     c.header("Cache-Control", "private, no-store");
   });
+  if (token) {
+    if (token.length < 32 || token === owner || token === family)
+      throw new Error(
+        "Use a separate random Kin MCP token of at least 32 characters",
+      );
+    app.all("/mcp", bearerAuth({ token }), async (c) => {
+      if (c.req.method !== "POST") return c.body(null, 405, { Allow: "POST" });
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+      const server = createMcpServer();
+      await server.connect(transport);
+      try {
+        return await transport.handleRequest(c.req.raw);
+      } finally {
+        await server.close();
+      }
+    });
+  }
   if (family?.trim()) {
     app.get(
       "/family",

@@ -81,3 +81,9 @@ Add Kin as a stdio MCP server in your client config (ChatGPT or Claude Desktop, 
 <img src="docs/screenshots/inbox.png" alt="Research inbox and notes view" width="100%">
 
 <img src="docs/screenshots/hints.png" alt="Hints review queue view" width="100%">
+
+## Private reverse proxy
+
+Build the client with `bun run build --base=/kin/` for a deployment at `/kin/`. Strip that prefix in the reverse proxy and preserve the incoming Host header. Disable buffering for the events stream. Serve only over private HTTPS. Bind the upstream to loopback. Standalone builds accept absolute paths in `KIN_CLIENT_DIR` and `KIN_SCHEMA_PATH`.
+
+Set a separate random `KIN_MCP_TOKEN` of at least 32 characters to enable stateless Streamable HTTP at `/mcp` behind the same proxy. Use bearer authentication. Leave it unset to disable remote MCP. The token allows private research access and proposal submission. Browser credentials do not grant MCP access.

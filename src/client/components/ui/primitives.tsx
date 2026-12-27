@@ -8,6 +8,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { base } from "../../lib/base";
 import { cn, initials } from "../../lib/utils";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "outline";
@@ -232,7 +233,7 @@ export function Avatar({
   if (person.photo_path) {
     return (
       <img
-        src={`/uploads/${person.photo_path}`}
+        src={`${base}/uploads/${person.photo_path}`}
         alt={`${person.first_name} ${person.last_name ?? ""}`.trim()}
         className={cn(
           "rounded-full object-cover border border-line shrink-0 bg-line-soft",

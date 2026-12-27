@@ -5,6 +5,7 @@ import { formatDate } from "../../shared/dates";
 import { type AtlasEvent, gradeLabel } from "../../shared/types";
 import { api } from "../api";
 import { Button, Input, LoadError, Select } from "../components/ui/primitives";
+import { base } from "../lib/base";
 
 function decade(e: AtlasEvent) {
   const year = e.date?.match(/\d{4}/)?.[0];
@@ -114,7 +115,7 @@ export function AtlasPage() {
         <section>
           <div
             className="relative aspect-[2/1] rounded-xl border border-line bg-cover"
-            style={{ backgroundImage: "url(/world.svg)" }}
+            style={{ backgroundImage: `url(${base}/world.svg)` }}
           >
             {[...places].map(([label, events]) => {
               const { latitude, longitude } = events[0];

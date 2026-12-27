@@ -3,6 +3,7 @@ import { Paperclip, Trash2 } from "lucide-react";
 import type { Note } from "../../shared/types";
 import { api } from "../api";
 import { openAttachment } from "../lib/attachmentViewer";
+import { base } from "../lib/base";
 import { isImageFile } from "../lib/utils";
 
 export function NoteAttachments({
@@ -20,12 +21,12 @@ export function NoteAttachments({
   return (
     <ul className="mt-2 space-y-2">
       {note.attachments.map((file) => {
-        const url = `/uploads/${encodeURIComponent(file.file_path)}`;
+        const url = `${base}/uploads/${encodeURIComponent(file.file_path)}`;
         const open = () =>
           openAttachment({
             name: file.original_name,
             url,
-            downloadUrl: `/api/notes/${note.id}/attachments/${file.id}`,
+            downloadUrl: `${base}/api/notes/${note.id}/attachments/${file.id}`,
           });
         return (
           <li key={file.id}>

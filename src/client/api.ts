@@ -24,10 +24,11 @@ import type {
   TreeChange,
   TreeData,
 } from "../shared/types";
+import { base } from "./lib/base";
 
 /** Plain links: the browser downloads the response. */
-export const BACKUP_URL = "/api/backup";
-export const GEDCOM_EXPORT_URL = "/api/export/gedcom";
+export const BACKUP_URL = base + "/api/backup";
+export const GEDCOM_EXPORT_URL = base + "/api/export/gedcom";
 
 type Ok = { ok: boolean };
 
@@ -112,7 +113,7 @@ export function isNotFound(error: unknown): boolean {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(base + url, init);
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {

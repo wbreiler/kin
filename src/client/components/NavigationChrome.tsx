@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GitFork, Inbox, Leaf, MapPin, Search, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../api";
+import { base } from "../lib/base";
 import { cn } from "../lib/utils";
 
 const NAV_ITEMS = [
@@ -83,7 +84,7 @@ export function FloatingNavPill({
         className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-leaf-dark hover:bg-hover transition-colors"
       >
         <img
-          src="/logo.png"
+          src={base + "/logo.png"}
           alt=""
           className="h-5 w-5 shrink-0 object-contain dark:brightness-150"
         />
@@ -149,7 +150,7 @@ export function TopNavBar({ onOpenSearch }: { onOpenSearch: () => void }) {
             className="flex items-center gap-1.5 text-leaf-dark hover:opacity-90"
           >
             <img
-              src="/logo.png"
+              src={base + "/logo.png"}
               alt=""
               className="h-6 w-6 shrink-0 object-contain dark:brightness-150"
             />

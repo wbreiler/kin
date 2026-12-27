@@ -169,7 +169,8 @@ export function getDb(): Database {
   // evidence linked to its rows. It cannot be changed inside the transaction.
   db.exec("PRAGMA foreign_keys = OFF;");
 
-  const schemaPath = join(import.meta.dir, "schema.sql");
+  const schemaPath =
+    process.env.KIN_SCHEMA_PATH || join(import.meta.dir, "schema.sql");
   const schemaSql = readFileSync(schemaPath, "utf8");
   db.transaction(() => {
     runMigrations(db);

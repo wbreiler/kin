@@ -4127,3 +4127,44 @@ test("upgrading confidence grades preserves old evidence and never promotes lega
     expect(check.exitCode).toBe(0);
   }
 });
+
+test("remote MCP uses its own credential and the web database", async () => {
+  const token = crypto.randomUUID();
+  const site = protectedApp("owner-secret", "family-secret", token);
+  const headers = {
+    Authorization: "Bearer " + token,
+    Accept: "application/json, text/event-stream",
+    "Content-Type": "application/json",
+  };
+  const call = (method: string, params: unknown) =>
+    site.request("/mcp", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+  expect((await site.request("/api/tree", { headers })).status).toBe(401);
+  expect((await site.request("/mcp", { method: "POST" })).status).toBe(401);
+  expect(
+    (
+      await site.request("/mcp", {
+        headers: { Authorization: "Basic " + btoa("owner:owner-secret") },
+        method: "POST",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await call("initialize", {
+        clientInfo: { name: "test", version: "1" },
+        capabilities: {},
+        protocolVersion: "2025-03-26",
+      })
+    ).status,
+  ).toBe(200);
+  const result = await (
+    await call("tools/call", { name: "get_tree", arguments: {} })
+  ).json();
+  expect(JSON.parse(result.result.content[0].text).people.length).toBe(
+    domain.getTreeData().people.length,
+  );
+});

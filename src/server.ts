@@ -9,6 +9,7 @@ getDb();
 const app = protectedApp(
   process.env.KIN_OWNER_PASSWORD,
   process.env.KIN_FAMILY_PASSWORD,
+  process.env.KIN_MCP_TOKEN,
 );
 
 const hostname = process.env.KIN_HOST || "127.0.0.1";

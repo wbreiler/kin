@@ -2,7 +2,9 @@ import { join, resolve } from "node:path";
 import { Hono } from "hono";
 import { resolveUploadPath } from "../../storage/uploads";
 
-const CLIENT_DIST_DIR = resolve(import.meta.dir, "../../../dist/client");
+const CLIENT_DIST_DIR =
+  process.env.KIN_CLIENT_DIR ||
+  resolve(import.meta.dir, "../../../dist/client");
 
 /** Uploads can be any file type, so none may run scripts as part of Kin. */
 function uploadHeaders(type: string): Record<string, string> {
