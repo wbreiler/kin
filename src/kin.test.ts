@@ -15,7 +15,8 @@ const tempDir = mkdtempSync(join(tmpdir(), "kin-test-"));
 process.env.KIN_DATA_DIR = tempDir;
 
 const domain = await import("./domain");
-const { app } = await import("./server");
+const { createApp, protectedApp } = await import("./web/app");
+const app = createApp();
 const { formatDate, parseDateInput, parseGedcomDate } = await import(
   "./shared/dates"
 );
@@ -3088,7 +3089,16 @@ describe("MCP server", () => {
       call: async (name: string, args: Record<string, unknown> = {}) => {
         const { content, isError } = await request(name, args);
         if (isError) throw new Error(content[0].text);
-        return JSON.parse(content[0].text);
+        const result = JSON.parse(content[0].text);
+        if (result?.proposal_id) {
+          const res = await app.request(
+            "/api/changes/" + result.proposal_id + "/approve",
+            { method: "POST" },
+          );
+          expect(res.ok).toBe(true);
+          return res.json();
+        }
+        return result;
       },
       fail: async (name: string, args: Record<string, unknown>) => {
         const { content, isError } = await request(name, args);
@@ -3097,6 +3107,32 @@ describe("MCP server", () => {
       },
     };
   }
+
+  test("MCP changes require explicit, single-use owner approval", async () => {
+    const { request } = await connect();
+    const before = domain.getTreeData().people.length;
+    const submit = async () => {
+      const { content } = await request("create_person", {
+        first_name: "Pending",
+        review_reason: "Register 12",
+      });
+      return JSON.parse(content[0].text).proposal_id;
+    };
+    const id = await submit();
+    expect(domain.getTreeData().people.length).toBe(before);
+    expect(await (await app.request("/api/changes")).text()).toContain(
+      "Register 12",
+    );
+    const post = (n: number, action: string) =>
+      app.request("/api/changes/" + n + "/" + action, { method: "POST" });
+    expect((await post(id, "reject")).ok).toBe(true);
+    expect((await post(id, "approve")).ok).toBe(false);
+    expect(domain.getTreeData().people.length).toBe(before);
+    const accepted = await submit();
+    expect((await post(accepted, "approve")).ok).toBe(true);
+    expect((await post(accepted, "approve")).ok).toBe(false);
+    expect(domain.getTreeData().people.length).toBe(before + 1);
+  });
 
   test("agents cite direct siblings without inferring parents or overwriting an explanation", async () => {
     const { call, fail } = await connect();
@@ -3891,4 +3927,203 @@ describe("long lists load in pages", () => {
     ])
       expect((await get(path)).status).toBe(400);
   });
+});
+
+test("family login only serves names until a death is explicitly reviewed", async () => {
+  expect(() => protectedApp(undefined)).toThrow();
+  expect(() => protectedApp("same", "same")).toThrow();
+  const site = protectedApp("private", "reader");
+  const family = {
+    headers: { Authorization: "Basic " + btoa("family:reader") },
+  };
+  const owner = {
+    headers: { Authorization: "Basic " + btoa("owner:private") },
+  };
+  for (const path of [
+    "/",
+    "/api/tree",
+    "/api/backup",
+    "/api/export/gedcom",
+    "/uploads/test",
+    "/api/changes",
+  ]) {
+    expect((await site.request(path)).status).toBe(401);
+    expect((await site.request(path, family)).status).toBe(401);
+  }
+  expect((await site.request("/api/tree", owner)).status).toBe(200);
+  expect(
+    (
+      await site.request("/api/changes/1/approve", {
+        method: "POST",
+        headers: { ...owner.headers, Origin: "https://example.org" },
+      })
+    ).status,
+  ).toBe(403);
+  const p = domain.createPerson({
+    first_name: "Test<Family>",
+    birth_date: "1902-11-19",
+    death_date: "1982-03-17",
+    bio: "hidden-bio",
+  });
+  const get = async () => {
+    const response = await site.request("/family", family);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    return response.text();
+  };
+  expect(await get()).toContain("Test&lt;Family&gt;");
+  expect(await get()).not.toContain("hidden-bio");
+  expect(await get()).not.toContain("1982-03-17");
+  domain.addFact({
+    person_id: p.id,
+    type: "death",
+    date: "1982-03-17",
+    value: "register",
+    confidence: "verified_primary",
+  });
+  expect(await get()).toContain("1982-03-17");
+  expect(await get()).not.toContain("1902-11-19");
+});
+
+test("accept disputed evidence without promoting its date", async () => {
+  const p = domain.createPerson({ first_name: "Uncertain" });
+  const fact = domain.proposeFact({
+    person_id: p.id,
+    type: "death",
+    value: "uncertain",
+    date: "1903",
+  });
+  expect(domain.approveProposedFact(fact.id, "disputed")?.confidence).toBe(
+    "disputed",
+  );
+  expect(domain.getPersonById(p.id)?.death_date).toBeNull();
+});
+
+test("atlas shows mapped and unmapped records, excluding proposals and disputes", async () => {
+  const person_id = domain.createPerson({ first_name: "Voyager" }).id;
+  const input = {
+    person_id,
+    type: "residence",
+    date: "about 1900",
+    place: "Example Town",
+    value: "Example",
+  };
+  domain.addFact({ ...input, confidence: "documented" });
+  domain.addFact({ ...input, confidence: "disputed" });
+  domain.proposeFact(input);
+  const mapped = (latitude: number) =>
+    app.request("/api/atlas", {
+      method: "POST",
+      body: JSON.stringify({ place: input.place, latitude, longitude: -51 }),
+    });
+  expect(domain.atlasEvents().filter((e) => e.name === "Voyager")).toHaveLength(
+    1,
+  );
+  expect((await mapped(91)).status).toBe(400);
+  expect((await mapped(12)).ok).toBe(true);
+  expect(domain.atlasEvents().find((e) => e.name === "Voyager")).toMatchObject({
+    latitude: 12,
+    longitude: -51,
+    confidence: "documented",
+  });
+});
+
+test("Found imports preserve suffixes, protected names and claim sources in a new database only", async () => {
+  const root = mkdtempSync(join(tempDir, "found-"));
+  const path = join(root, "bundle.json");
+  const env = { ...process.env, KIN_DATA_DIR: join(root, "preview") };
+  const run = () =>
+    Bun.spawnSync([process.execPath, "scripts/import-found.ts", path], { env });
+  await Bun.write(
+    path,
+    JSON.stringify({
+      people: [
+        {
+          id: "a",
+          isLiving: true,
+          givenName: "Lee",
+          surname: "Smith",
+          displayName: "Lee Smith Jr.",
+          birth: { raw: "1990", sortYear: 1990, qualifier: "exact" },
+          epistemic: "candidate",
+        },
+        {
+          id: "b",
+          isLiving: false,
+          displayName: "Sam",
+          epistemic: "documented",
+          sourceIds: ["s"],
+        },
+      ],
+      relationships: [
+        {
+          id: "r",
+          fromId: "b",
+          toId: "a",
+          kind: "biological_parent",
+          epistemic: "candidate",
+        },
+      ],
+      places: [],
+      events: [],
+      sources: [
+        { id: "s", title: "Register", citation: "Page 42", personIds: ["b"] },
+      ],
+    }),
+  );
+  expect(run().exitCode).toBe(0);
+  expect(run().exitCode).not.toBe(0);
+  const db = new Database(join(env.KIN_DATA_DIR, "family.db"), {
+    readonly: true,
+  });
+  try {
+    expect(
+      db
+        .query("SELECT last_name,birth_date FROM people WHERE external_id='a'")
+        .get(),
+    ).toEqual({ last_name: "Smith Jr.", birth_date: null });
+    expect(
+      db
+        .query(
+          "SELECT confidence,body FROM facts f JOIN fact_notes fn ON f.id=fn.fact_id JOIN notes n ON fn.note_id=n.id",
+        )
+        .get(),
+    ).toEqual({ confidence: "documented", body: "Page 42" });
+    expect(db.query("SELECT type FROM parent_child").get()).toEqual({
+      type: "unspecified",
+    });
+  } finally {
+    db.close();
+  }
+});
+
+test("upgrading confidence grades preserves old evidence and never promotes legacy verification", () => {
+  const dir = mkdtempSync(join(tempDir, "grade-"));
+  const old = new Database(join(dir, "family.db"), { create: true });
+  old.exec(
+    readFileSync(join(import.meta.dir, "db/schema.sql"), "utf8").replace(
+      ", 'verified_primary', 'documented', 'strongly_supported', 'disputed'",
+      "",
+    ),
+  );
+  old.exec(`INSERT INTO people(slug,first_name) VALUES('one','One');
+ INSERT INTO facts(person_id,type,value,confidence) VALUES(1,'name','One','verified');
+ INSERT INTO notes(body) VALUES('Register'); INSERT INTO fact_notes VALUES(1,1);`);
+  old.close();
+  for (let i = 0; i < 2; i++) {
+    const check = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        `
+ import {getDb} from "./src/db/database"
+ const db=getDb()
+ if(db.query("SELECT confidence FROM facts JOIN fact_notes ON facts.id=fact_notes.fact_id WHERE note_id=1").get().confidence!=="verified")throw Error("Lost evidence")
+ db.exec("INSERT INTO facts(person_id,type,value,confidence) VALUES(1,'name','Other','disputed')")
+ if(db.query("PRAGMA foreign_key_check").get())throw Error("Invalid references")
+ `,
+      ],
+      { env: { ...process.env, KIN_DATA_DIR: dir } },
+    );
+    expect(check.exitCode).toBe(0);
+  }
 });

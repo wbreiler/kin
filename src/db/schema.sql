@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS facts (
   value TEXT NOT NULL,
   date TEXT,
   place TEXT,
-  confidence TEXT DEFAULT 'unverified' CHECK (confidence IN ('proposed', 'unverified', 'likely', 'verified')),
+  confidence TEXT DEFAULT 'unverified' CHECK (confidence IN ('proposed', 'unverified', 'likely', 'verified', 'verified_primary', 'documented', 'strongly_supported', 'disputed')),
   created_by TEXT DEFAULT 'user' CHECK (created_by IN ('user', 'agent'))
 );
 
@@ -192,3 +192,18 @@ FROM people p;
 
 -- Replaced by getPendingReview(), which returns one row per fact.
 DROP VIEW IF EXISTS v_pending_review;
+
+CREATE TABLE IF NOT EXISTS tree_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  reason TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS atlas_places (
+  place TEXT PRIMARY KEY,
+  latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),
+  longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180)
+);

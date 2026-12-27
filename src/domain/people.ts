@@ -46,7 +46,7 @@ export function listPeople(search?: string): PersonSummary[] {
   const aliases = db
     .query<{ person_id: number; value: string }, string[]>(
       `SELECT DISTINCT person_id, value FROM facts
-       WHERE lower(type) IN (?, ?) AND confidence != 'proposed'
+       WHERE lower(type) IN (?, ?) AND confidence NOT IN ('proposed','disputed')
        ORDER BY person_id, value`,
     )
     .all(...ALIAS_TYPES);

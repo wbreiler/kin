@@ -173,6 +173,22 @@ export function getDb(): Database {
   const schemaSql = readFileSync(schemaPath, "utf8");
   db.transaction(() => {
     runMigrations(db);
+    const facts = db
+      .query<{ sql: string }, []>(
+        "SELECT sql FROM sqlite_master WHERE name='facts'",
+      )
+      .get();
+    if (facts && !facts.sql.includes("'verified_primary'")) {
+      const ddl = schemaSql.match(
+        /CREATE TABLE IF NOT EXISTS facts [^;]+;/,
+      )?.[0];
+      if (!ddl) throw new Error("Missing facts schema");
+      db.exec(
+        "DROP VIEW IF EXISTS v_person_profile;" +
+          ddl.replace("facts (", "facts_new (") +
+          "INSERT INTO facts_new(id,person_id,type,value,date,place,confidence,created_by) SELECT id,person_id,type,value,date,place,confidence,created_by FROM facts; DROP TABLE facts; ALTER TABLE facts_new RENAME TO facts;",
+      );
+    }
     const hadIndex = db
       .query("SELECT 1 FROM sqlite_master WHERE name = 'notes_fts'")
       .get();

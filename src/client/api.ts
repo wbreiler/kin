@@ -1,7 +1,9 @@
 import type {
+  AtlasEvent,
   Fact,
   FactConfidence,
   GedcomImportResult,
+  Grade,
   InboxNote,
   Note,
   NoteCategory,
@@ -19,6 +21,7 @@ import type {
   PersonSummary,
   RelationKind,
   RelationshipNoteInput,
+  TreeChange,
   TreeData,
 } from "../shared/types";
 
@@ -137,6 +140,9 @@ function jsonRequest<T>(
 
 export const api = {
   getTree: () => request<TreeData>("/api/tree"),
+  atlas: () => request<AtlasEvent[]>("/api/atlas"),
+  locate: (args: { place: string; latitude: number; longitude: number }) =>
+    jsonRequest<Ok>("/api/atlas", "POST", args),
 
   listPeople: (query: PeopleQuery & PageQuery, signal?: AbortSignal) =>
     request<Page<PersonSummary> & { everyone: number }>(
@@ -285,9 +291,12 @@ export const api = {
       signal,
     }),
 
+  getChanges: () => request<TreeChange[]>("/api/changes"),
+  decideChange: (id: number, action: "approve" | "reject") =>
+    jsonRequest("/api/changes/" + id + "/" + action, "POST", {}),
   getReviewCount: () => request<{ count: number }>("/api/review/count"),
 
-  approveReview: (factId: number, confidence: "likely" | "unverified") =>
+  approveReview: (factId: number, confidence: Grade) =>
     jsonRequest(`/api/review/${factId}/approve`, "POST", { confidence }),
 
   rejectReview: (factId: number, reason: string) =>

@@ -227,7 +227,7 @@ function writePerson(
 
   // Proposed facts are unreviewed suggestions, so they stay in Kin.
   const facts = listFactsForPerson(person.id).filter(
-    (f) => f.confidence !== "proposed",
+    (f) => f.confidence !== "proposed" && f.confidence !== "disputed",
   );
   const birth = facts.find((f) => f.type === "birth");
   const death = facts.find((f) => f.type === "death");

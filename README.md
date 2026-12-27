@@ -1,6 +1,25 @@
 # Kin
 
-Local family tree app with full MCP support.
+Local family tree app with an owner workspace and a separate family directory.
+
+## Family review fork
+
+- Sign in as `owner` to use the tree, notes, atlas, timeline and Hints. Set a strong `KIN_OWNER_PASSWORD` before startup. Kin listens on loopback by default. Use HTTPS through a trusted proxy before sharing. Preserve the Host header.
+- Set a distinct `KIN_FAMILY_PASSWORD` to enable `/family`. The username is `family`. Relatives see names only unless a Verified Primary death matches the profile. Birth dates also require a matching Verified Primary birth. Family credentials cannot open owner APIs, media, exports or backups.
+- Select **Hints** to approve or reject agent changes. People, relationships, removals and bulk edits wait for approval. Include `review_reason` with source references. New people get IDs after approval. Notes and evidence links are immediate. MCP has private research access regardless of browser credentials.
+- Grade facts as Candidate, Likely, Documented, Strongly Supported, Verified Primary or Disputed. Existing Kin verification remains a legacy label. Only Likely replaces an existing profile date during hint approval. Disputed facts never set profile dates. GEDCOM omits disputed and proposed facts. Use full backups to preserve evidence grades.
+- Filter **Atlas** by decade, place or search term. Select an unmapped place to enter coordinates. The offline world outline uses public-domain Natural Earth 1:110m data. Each participant has a separate timeline entry.
+
+### Import a Found family bundle
+
+Back up your original archive. Choose a new directory outside the source tree. Use the same absolute directory for the web process and MCP.
+
+```sh
+export KIN_DATA_DIR="$HOME/kin-preview"
+bun run import:found /absolute/path/to/published-bundle.json
+```
+
+The importer refuses existing directories. It copies the projected names, relationships, event participation, source groups and available coordinates. It excludes protected dates and private files. It records parentage as unspecified and partnerships without assuming marriage. Relationship grades appear as profile facts. Found source groups may cover multiple records. Preserve the original library for exact citations, unprojected disputes and scans. Do not treat a projected bundle as a full backup.
 
 Data is stored locally in a SQLite database and an uploads folder (`data/`).
 
@@ -21,10 +40,11 @@ Connect an AI agent via MCP to research for you and review changes in the browse
 Requires [Bun](https://bun.sh).
 
 ```bash
-git clone https://github.com/thaske/kin.git
+git clone https://github.com/wbreiler/kin.git
 cd kin
 bun install
 bun run build
+# Set KIN_OWNER_PASSWORD in the environment or an untracked .env.local file.
 bun run start
 ```
 
@@ -45,7 +65,8 @@ Add Kin as a stdio MCP server in your client config (ChatGPT or Claude Desktop, 
   "mcpServers": {
     "kin": {
       "command": "bun",
-      "args": ["/absolute/path/to/kin/src/cli.ts", "mcp"]
+      "args": ["/absolute/path/to/kin/src/cli.ts", "mcp"],
+      "env": { "KIN_DATA_DIR": "/absolute/path/to/kin-preview" }
     }
   }
 }

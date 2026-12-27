@@ -1,11 +1,13 @@
 import { getDb } from "../db/database";
 import type {
+  AtlasEvent,
   CreatedBy,
   Fact,
   FactConfidence,
   FactWithNotes,
   NoteKind,
 } from "../shared/types";
+import { CONFIDENCES } from "../shared/types";
 import { requireNote } from "./notes";
 import { requirePerson } from "./people";
 import {
@@ -16,13 +18,7 @@ import {
   VALID_CREATED_BY,
 } from "./validation";
 
-const VALID_CONFIDENCES = new Set<FactConfidence>([
-  "proposed",
-  "unverified",
-  "likely",
-  "verified",
-]);
-
+const VALID_CONFIDENCES = new Set<FactConfidence>(CONFIDENCES);
 export interface CreateFactInput {
   person_id: number;
   type: string;
@@ -215,4 +211,32 @@ export function unlinkFactFromNote(factId: number, noteId: number): void {
 
 export function deleteFact(factId: number): void {
   getDb().query(`DELETE FROM facts WHERE id = ?`).run(factId);
+}
+
+export function atlasEvents() {
+  return getDb()
+    .query<
+      AtlasEvent,
+      []
+    >(`SELECT f.id, p.slug, trim(p.first_name||' '||coalesce(p.last_name,'')) name,
+ f.type, f.date, f.place, f.confidence, a.latitude, a.longitude
+ FROM facts f JOIN people p ON p.id=f.person_id
+ LEFT JOIN atlas_places a ON a.place=f.place
+ WHERE f.confidence NOT IN ('disputed','proposed') AND (f.date IS NOT NULL OR f.place IS NOT NULL)
+ ORDER BY f.date IS NULL, rtrim(f.date,'~'),f.id`)
+    .all();
+}
+
+export function locatePlace(
+  place: string,
+  latitude: number,
+  longitude: number,
+) {
+  const db = getDb();
+  if (!db.query("SELECT 1 FROM facts WHERE place=?").get(place))
+    throw new Error("Unknown place");
+  db.run(
+    "INSERT INTO atlas_places VALUES(?,?,?) ON CONFLICT(place) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude",
+    [place, latitude, longitude],
+  );
 }

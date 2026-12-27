@@ -241,6 +241,8 @@ function familyEventDate(
 
 function clearDatabaseTables(): void {
   getDb().exec(`
+    DELETE FROM tree_changes;
+    DELETE FROM atlas_places;
     DELETE FROM fact_notes;
     DELETE FROM note_people;
     DELETE FROM facts;

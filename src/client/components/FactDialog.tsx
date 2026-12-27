@@ -7,6 +7,7 @@ import type {
   FactWithNotes,
   InboxNote,
 } from "../../shared/types";
+import { GRADES, gradeLabel } from "../../shared/types";
 import { api } from "../api";
 import { INLINE_ERROR } from "../lib/queryClient";
 import { DateInput } from "./DateInput";
@@ -130,9 +131,14 @@ function FactForm({
             value={confidence}
             onChange={(e) => setConfidence(e.target.value as FactConfidence)}
           >
-            <option value="verified">Verified</option>
-            <option value="likely">Likely</option>
-            <option value="unverified">Unverified</option>
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                {gradeLabel[g]}
+              </option>
+            ))}
+            {fact?.confidence === "verified" && (
+              <option value="verified">{gradeLabel.verified}</option>
+            )}
             {fact?.confidence === "proposed" ? (
               <option value="proposed">Proposed</option>
             ) : null}

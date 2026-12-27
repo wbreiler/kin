@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NOTE_CATEGORIES } from "../shared/types";
+import { CONFIDENCES, GRADES, NOTE_CATEGORIES } from "../shared/types";
 
 /** Shapes of API input. The domain layer still checks what the values mean. */
 const text = z.string().nullish();
@@ -7,7 +7,7 @@ export const idSchema = z.coerce.number().int().positive();
 
 const parentType = z.enum(["unspecified", "biological", "adoptive", "step"]);
 const partnershipType = z.enum(["married", "partner", "divorced"]);
-const confidence = z.enum(["proposed", "unverified", "likely", "verified"]);
+const confidence = z.enum(CONFIDENCES);
 const noteCategory = z.enum(NOTE_CATEGORIES);
 const noteKind = z.enum(["hearsay", "lead", "evidence"]);
 const noteStatus = z.enum(["inbox", "researching", "processed", "disproved"]);
@@ -157,9 +157,15 @@ export const tagPersonSchema = z.object({ person_id: idSchema });
 export const rejectSchema = z.object({ reason: text });
 
 export const approveSchema = z.object({
-  confidence: z.enum(["unverified", "likely"]).optional(),
+  confidence: z.enum(GRADES).optional(),
 });
 export const importSchema = z.object({
   mode: z.enum(["merge", "replace"]).default("merge"),
   dry_run: z.enum(["true", "false"]).default("false"),
+});
+
+export const locationSchema = z.object({
+  place: z.string().trim().min(1),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
 });

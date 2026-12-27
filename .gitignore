@@ -7,3 +7,12 @@ tmp/
 .claude/
 agent/
 .env*.local
+
+.env
+.env.*
+*.sqlite*
+*.db*
+*.ged
+*.gedcom
+*.zip
+published-bundle.json

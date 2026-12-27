@@ -1,15 +1,16 @@
 import { networkInterfaces } from "node:os";
 import { getDb } from "./db/database";
 import { MAX_UPLOAD_BYTES } from "./storage/uploads";
-import { createApp } from "./web/app";
+import { protectedApp } from "./web/app";
 
 // Initialize database and data directories on startup
 getDb();
 
-export const app = createApp();
+const app = protectedApp(
+  process.env.KIN_OWNER_PASSWORD,
+  process.env.KIN_FAMILY_PASSWORD,
+);
 
-// Kin has no login, so it only listens on this machine unless told otherwise.
-// "bun run start" opens it to the local network, as the Vite dev server does.
 const hostname = process.env.KIN_HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 3000);
 if (import.meta.main) {

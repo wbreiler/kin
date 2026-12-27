@@ -7,6 +7,7 @@ import type {
   Person,
   PersonProfile,
 } from "../../shared/types";
+import { gradeLabel } from "../../shared/types";
 import { HintCard } from "../components/HintCard";
 import { NoteAttachments } from "../components/NoteAttachments";
 import { NoteBody } from "../components/NoteBody";
@@ -73,7 +74,7 @@ function eventRemarks({ age, fact }: LifeEvent): string {
   const sources = fact?.notes.length ?? 0;
   return [
     age !== null ? `age ${age}` : null,
-    fact && fact.confidence !== "verified" ? fact.confidence : null,
+    fact && gradeLabel[fact.confidence],
     sources > 0 ? `${sources} source${sources === 1 ? "" : "s"}` : null,
   ]
     .filter(Boolean)

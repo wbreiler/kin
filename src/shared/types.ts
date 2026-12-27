@@ -11,7 +11,27 @@ export const NOTE_CATEGORIES = [
 export type NoteCategory = (typeof NOTE_CATEGORIES)[number];
 export type NoteKind = "hearsay" | "lead" | "evidence";
 export type NoteStatus = "inbox" | "researching" | "processed" | "disproved";
-export type FactConfidence = "proposed" | "unverified" | "likely" | "verified";
+export const GRADES = [
+  "unverified",
+  "likely",
+  "documented",
+  "strongly_supported",
+  "verified_primary",
+  "disputed",
+] as const;
+export const CONFIDENCES = [...GRADES, "verified", "proposed"] as const;
+export type Grade = (typeof GRADES)[number];
+export type FactConfidence = (typeof CONFIDENCES)[number];
+export const gradeLabel: Record<FactConfidence, string> = {
+  unverified: "Candidate",
+  likely: "Likely",
+  documented: "Documented",
+  strongly_supported: "Strongly Supported",
+  verified_primary: "Verified Primary",
+  disputed: "Disputed",
+  verified: "Verified (legacy)",
+  proposed: "Proposed",
+};
 export type Gender = "male" | "female" | "other";
 
 export interface Person {
@@ -193,3 +213,22 @@ export interface PendingReviewItem {
 }
 
 export type RelationKind = "parent" | "child" | "partner" | "sibling";
+
+export interface TreeChange {
+  id: number;
+  operation: string;
+  payload: string;
+  reason: string | null;
+}
+
+export interface AtlasEvent {
+  id: number;
+  name: string;
+  slug: string;
+  type: string;
+  date: string | null;
+  place: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  confidence: FactConfidence;
+}

@@ -31,8 +31,7 @@ export default defineConfig({
     },
   },
   server: {
-    // Other devices on the network can open Kin, by address or by .local name.
-    host: true,
+    host: "127.0.0.1",
     allowedHosts: [".local", ...KIN_ALLOWED_HOSTS.split(",").filter(Boolean)],
     port: 5173,
     proxy: {

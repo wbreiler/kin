@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate } from "../../shared/dates";
 import type { Fact, Note, Person } from "../../shared/types";
+import { GRADES, type Grade, gradeLabel } from "../../shared/types";
 import { api } from "../api";
 import { toastInfo } from "../lib/toast";
 import { cn, formatFactType } from "../lib/utils";
@@ -20,13 +21,17 @@ type Vitals = Pick<Person, "birth_date" | "death_date">;
 function describeDateChange(
   fact: Pick<Fact, "type" | "date">,
   vitals: Vitals,
+  grade: Grade,
 ): string | null {
   if (!fact.date || (fact.type !== "birth" && fact.type !== "death")) {
     return null;
   }
+  if (grade === "disputed") return "Disputed facts do not set profile dates.";
   const current = fact.type === "birth" ? vitals.birth_date : vitals.death_date;
   if (current === fact.date) return null;
   const next = formatDate(fact.date);
+  if (current && grade !== "likely")
+    return "The existing profile date will stay unchanged.";
   return current
     ? `Accepting as likely changes the ${fact.type} date from ${formatDate(current)} to ${next}.`
     : `Accepting sets the ${fact.type} date to ${next}.`;
@@ -50,9 +55,9 @@ export function HintCard({
   /** Drops the card around the hint, for pages that are plain text on white. */
   flat?: boolean;
 }) {
+  const [grade, setGrade] = useState<Grade>("unverified");
   const approve = useMutation({
-    mutationFn: (confidence: "likely" | "unverified") =>
-      api.approveReview(factId, confidence),
+    mutationFn: (confidence: Grade) => api.approveReview(factId, confidence),
   });
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -60,7 +65,7 @@ export function HintCard({
     mutationFn: () => api.rejectReview(factId, reason),
     onSuccess: () => toastInfo("Hint rejected and saved in research notes"),
   });
-  const dateChange = describeDateChange(fact, vitals);
+  const dateChange = describeDateChange(fact, vitals, grade);
   const busy = approve.isPending || reject.isPending;
 
   return (
@@ -111,22 +116,25 @@ export function HintCard({
             flat && "md:shrink-0",
           )}
         >
+          <select
+            className="rounded-lg border border-line bg-page p-2 text-sm"
+            aria-label="Evidence grade"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value as Grade)}
+          >
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                {gradeLabel[g]}
+              </option>
+            ))}
+          </select>
           <Button
             variant="primary"
             size="sm"
             disabled={busy}
-            onClick={() => approve.mutate("likely")}
+            onClick={() => approve.mutate(grade)}
           >
-            <Check className="h-3.5 w-3.5" />
-            Accept (Likely)
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => approve.mutate("unverified")}
-          >
-            Accept (Unverified)
+            <Check className="h-3.5 w-3.5" /> Accept
           </Button>
           <Button
             variant="danger"

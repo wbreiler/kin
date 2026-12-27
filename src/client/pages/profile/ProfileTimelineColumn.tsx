@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { formatDate } from "../../../shared/dates";
 import type { FactWithNotes, Person } from "../../../shared/types";
+import { gradeLabel } from "../../../shared/types";
 import { api } from "../../api";
 import { LoadMore } from "../../components/ui/LoadMore";
 import { AddButton, Remarks } from "../../components/ui/primitives";
@@ -87,7 +88,7 @@ function TimelineFact({
   const place =
     fact.place && !fact.value.includes(fact.place) ? fact.place : null;
   const remarks = [
-    fact.confidence !== "verified" ? fact.confidence : null,
+    gradeLabel[fact.confidence],
     fact.created_by === "agent" ? "added by agent" : null,
     sourceCount > 0
       ? `${sourceCount} source${sourceCount === 1 ? "" : "s"}`

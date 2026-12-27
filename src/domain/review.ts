@@ -1,5 +1,6 @@
 import { getDb } from "../db/database";
 import type { Fact, Note, Page, PendingReviewItem } from "../shared/types";
+import { GRADES, type Grade } from "../shared/types";
 import { addNote } from "./notes";
 import { requirePerson, updatePerson } from "./people";
 import { cleanText } from "./validation";
@@ -64,13 +65,9 @@ export function getPendingReviewCount(): number {
  */
 export function approveProposedFact(
   factId: number,
-  confidence: "unverified" | "likely" = "unverified",
+  confidence: Grade = "unverified",
 ): Fact | null {
-  if (confidence !== "unverified" && confidence !== "likely") {
-    throw new Error(
-      `Approval confidence must be 'unverified' or 'likely', got: ${confidence}`,
-    );
-  }
+  if (!GRADES.includes(confidence)) throw new Error("Invalid review grade");
   return getDb().transaction(() => {
     const fact = getDb()
       .query<Fact, [string, number]>(
@@ -82,7 +79,11 @@ export function approveProposedFact(
       .get(confidence, factId);
     if (!fact) return null;
 
-    if (fact.date && (fact.type === "birth" || fact.type === "death")) {
+    if (
+      confidence !== "disputed" &&
+      fact.date &&
+      (fact.type === "birth" || fact.type === "death")
+    ) {
       const field = fact.type === "birth" ? "birth_date" : "death_date";
       const current = requirePerson(fact.person_id)[field];
       if (!current || confidence === "likely") {

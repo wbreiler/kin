@@ -1,8 +1,11 @@
 import { type Context, Hono } from "hono";
+import { decideChange, pendingChanges } from "../../domain/changes";
 import {
   addFact,
+  atlasEvents,
   deleteFact,
   linkFactToNote,
+  locatePlace,
   unlinkFactFromNote,
   updateFact,
 } from "../../domain/facts";
@@ -70,6 +73,7 @@ import {
   idSchema,
   importSchema,
   linkNoteSchema,
+  locationSchema,
   noteFilterSchema,
   pageSchema,
   peopleQuerySchema,
@@ -363,11 +367,20 @@ function registerNotesApi(api: Hono): void {
 }
 
 function registerReviewApi(api: Hono): void {
+  api.get("/changes", (c) => c.json(pendingChanges()));
+  api.post("/changes/:id/approve", (c) =>
+    c.json(decideChange(idParam(c), true)),
+  );
+  api.post("/changes/:id/reject", (c) =>
+    c.json(decideChange(idParam(c), false)),
+  );
   api.get("/review", (c) =>
     c.json(pagePendingReview(pageSchema.parse(c.req.query()))),
   );
 
-  api.get("/review/count", (c) => c.json({ count: getPendingReviewCount() }));
+  api.get("/review/count", (c) =>
+    c.json({ count: getPendingReviewCount() + pendingChanges().length }),
+  );
 
   api.post("/review/:id/approve", async (c) => {
     const { confidence } = approveSchema.parse(await c.req.json());
@@ -423,6 +436,14 @@ export function createApiRoutes(): Hono {
 
   api.get("/events", () => openEventStream());
   api.get("/tree", (c) => c.json(getTreeData()));
+  api.get("/atlas", (c) => c.json(atlasEvents()));
+  api.post("/atlas", async (c) => {
+    const { place, latitude, longitude } = locationSchema.parse(
+      await c.req.json(),
+    );
+    locatePlace(place, latitude, longitude);
+    return c.json({ ok: true });
+  });
   registerPeopleApi(api);
   registerSelfApi(api);
   registerRelationshipsApi(api);

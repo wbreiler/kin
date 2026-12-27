@@ -1,10 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { GitFork, Inbox, Leaf, Search, Users } from "lucide-react";
+import { GitFork, Inbox, Leaf, MapPin, Search, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../api";
 import { cn } from "../lib/utils";
 
 const NAV_ITEMS = [
+  {
+    to: "/atlas",
+    label: "Atlas",
+    icon: MapPin,
+    match: (p: string) => p === "/atlas",
+  },
   {
     to: "/",
     label: "Tree",
@@ -95,6 +101,7 @@ export function FloatingNavPill({
           return (
             <Link
               key={to}
+              aria-label={label}
               to={to}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors max-md:flex-1",
@@ -158,6 +165,7 @@ export function TopNavBar({ onOpenSearch }: { onOpenSearch: () => void }) {
               return (
                 <Link
                   key={to}
+                  aria-label={label}
                   to={to}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors md:px-3 md:py-1.5",

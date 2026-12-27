@@ -8,8 +8,9 @@
     "dev:server": "bun --watch src/server.ts",
     "dev:client": "vite",
     "build": "vite build",
-    "start": "KIN_HOST=${KIN_HOST:-0.0.0.0} bun src/server.ts",
+    "start": "bun src/server.ts",
     "kin": "bun src/cli.ts",
+    "import:found": "bun scripts/import-found.ts",
     "check": "bun scripts/check.ts"
   },
   "dependencies": {
